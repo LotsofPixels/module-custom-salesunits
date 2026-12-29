@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!-- Hyvä adds the hyva_ handles itself, so this file has no effect on Luma-based themes. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="tinx.sales.units" remove="true"/>
+        <referenceBlock name="tinx.sales.units.options" remove="true"/>
+
+        <referenceBlock name="product.info.form">
+            <block class="Magento\Catalog\Block\Product\View" name="tinx.sales.units.hyva" template="Tinx_SalesUnits::hyva/product/unit-selector.phtml" after="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Tinx\SalesUnits\ViewModel\UnitSelector</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+
+        <!-- Has to come after the price block of the theme and is run before Alpine starts. -->
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Catalog\Block\Product\View" name="tinx.sales.units.hyva.price" template="Tinx_SalesUnits::hyva/product/js/unit-price.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Tinx\SalesUnits\ViewModel\UnitSelector</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

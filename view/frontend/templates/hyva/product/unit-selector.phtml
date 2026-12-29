@@ -1,0 +1,46 @@
+<?php
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp */
+/** @var \Tinx\SalesUnits\ViewModel\UnitSelector $viewModel */
+
+$viewModel = $block->getData('view_model');
+$product = $block->getProduct();
+$options = $product->isSaleable() ? $viewModel->getOptions($product) : [];
+if (!$options) {
+    return;
+}
+?>
+<script>
+    function initSalesUnit() {
+        return {
+            init() {
+                // Wait until the price component listens. Also covers a selection restored by the browser.
+                this.$nextTick(() => this.update());
+            },
+            update() {
+                const select = this.$root.querySelector('select');
+                const multiplier = Number(select.selectedOptions[0]?.dataset.multiplier) || 1;
+                window.dispatchEvent(
+                    new CustomEvent('update-sales-unit-' + this.$root.dataset.productId, {detail: multiplier})
+                );
+            }
+        };
+    }
+    window.addEventListener('alpine:init', () => Alpine.data('initSalesUnit', initSalesUnit), {once: true});
+</script>
+<?php if (isset($hyvaCsp)) { $hyvaCsp->registerInlineScript(); } ?>
+<div x-data="initSalesUnit"
+     data-product-id="<?= (int)$product->getId() ?>"
+     class="my-4"
+>
+    <label class="label" for="sales-unit"><?= $escaper->escapeHtml(__('Unit')) ?></label>
+    <select name="sales_unit" id="sales-unit" class="form-select w-full" @change="update">
+        <?php foreach ($options as $option): ?>
+            <option value="<?= $escaper->escapeHtmlAttr($option['code']) ?>"
+                    data-multiplier="<?= (float)$option['multiplier'] ?>"
+                    <?= $option['selected'] ? 'selected' : '' ?>
+            ><?= $escaper->escapeHtml($option['label']) ?></option>
+        <?php endforeach; ?>
+    </select>
+</div>

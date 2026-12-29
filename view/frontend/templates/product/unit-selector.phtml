@@ -1,0 +1,26 @@
+<?php
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Tinx\SalesUnits\ViewModel\UnitSelector $viewModel */
+
+$viewModel = $block->getData('view_model');
+$product = $block->getProduct();
+$options = $product->isSaleable() ? $viewModel->getOptions($product) : [];
+if (!$options) {
+    return;
+}
+?>
+<div class="field sales-unit">
+    <label class="label" for="sales-unit"><span><?= $escaper->escapeHtml(__('Unit')) ?></span></label>
+    <div class="control">
+        <select name="sales_unit"
+                id="sales-unit"
+                data-mage-init="<?= $escaper->escapeHtmlAttr($viewModel->getJsConfig($product, $options)) ?>">
+            <?php foreach ($options as $option): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($option['code']) ?>"<?= $option['selected'] ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml($option['label']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+</div>

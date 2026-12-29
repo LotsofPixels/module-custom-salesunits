@@ -1,0 +1,87 @@
+<?php
+/**
+ * Extends the price component of the Hyvä theme (initPrice<ID>) instead of overriding its template, so a customized
+ * price.phtml keeps working. All prices inside the component stay per base unit; only the displayed price is multiplied.
+ *
+ * @var \Magento\Catalog\Block\Product\View $block
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
+ * @var \Tinx\SalesUnits\ViewModel\UnitSelector $viewModel
+ */
+
+$viewModel = $block->getData('view_model');
+$product = $block->getProduct();
+if (!$product || !$product->isSaleable() || !$viewModel->getOptions($product)) {
+    return;
+}
+?>
+<script>
+    (() => {
+        const productId = <?= (int)$product->getId() ?>;
+        const componentName = 'initPrice' + productId;
+        const initPrice = window[componentName];
+
+        if (typeof initPrice !== 'function') {
+            console.warn('Tinx_SalesUnits: ' + componentName + ' not found, the price does not follow the unit.');
+            return;
+        }
+
+        window[componentName] = function (...args) {
+            const component = initPrice.apply(this, args);
+            const formatPrice = window.hyva.formatPrice;
+
+            // Templates also call hyva.formatPrice() directly; this property takes precedence over the global there.
+            component.hyva = {
+                ...window.hyva,
+                salesUnitMultiplier: 1,
+                formatPrice(value, ...rest) {
+                    return formatPrice(value * this.salesUnitMultiplier, ...rest);
+                }
+            };
+
+            // Component methods use the global hyva.formatPrice().
+            [
+                'getFormattedFinalPrice',
+                'getFormattedBasePrice',
+                'formatOldPriceWithOptions',
+                'formatOldPriceExclWithOptions',
+                'formatOldPriceInclWithSelection'
+            ].forEach((name) => {
+                const method = component[name];
+                if (typeof method !== 'function') {
+                    return;
+                }
+                component[name] = function (...methodArgs) {
+                    const multiplier = this.hyva.salesUnitMultiplier;
+                    const original = window.hyva.formatPrice;
+                    window.hyva.formatPrice = (value, ...rest) => original(value * multiplier, ...rest);
+                    try {
+                        return method.apply(this, methodArgs);
+                    } finally {
+                        window.hyva.formatPrice = original;
+                    }
+                };
+            });
+
+            // Tier prices count base units: 1 box of 10 reaches the "buy 10" price.
+            const calculateFinalPrice = component.calculateFinalPrice;
+            component.calculateFinalPrice = function (...methodArgs) {
+                const qty = this.qty;
+                this.qty = qty * this.hyva.salesUnitMultiplier;
+                try {
+                    return calculateFinalPrice.apply(this, methodArgs);
+                } finally {
+                    this.qty = qty;
+                }
+            };
+
+            component.eventListeners['@update-sales-unit-' + productId + '.window'] = function (event) {
+                this.hyva.salesUnitMultiplier = event.detail;
+                this.calculateFinalPrice();
+                this.calculateFinalPriceWithCustomOptions();
+            };
+
+            return component;
+        };
+    })();
+</script>
+<?php if (isset($hyvaCsp)) { $hyvaCsp->registerInlineScript(); } ?>

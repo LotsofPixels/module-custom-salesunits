@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Products without options render only this container... -->
+        <referenceContainer name="product.info.form.content">
+            <block class="Magento\Catalog\Block\Product\View" name="tinx.sales.units" template="Tinx_SalesUnits::product/unit-selector.phtml" before="product.info.addtocart">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Tinx\SalesUnits\ViewModel\UnitSelector</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <!-- ...and products with options (configurable, custom options) render only this block. -->
+        <referenceBlock name="product.info.options.wrapper">
+            <block class="Magento\Catalog\Block\Product\View" name="tinx.sales.units.options" template="Tinx_SalesUnits::product/unit-selector.phtml" after="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Tinx\SalesUnits\ViewModel\UnitSelector</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

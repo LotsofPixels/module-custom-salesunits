@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!-- Price: unit price = base price x multiplier. Also covers the configurable price model, which extends this one. -->
+    <type name="Magento\Catalog\Model\Product\Type\Price">
+        <plugin name="tinx_sales_units_price" type="Tinx\SalesUnits\Plugin\Catalog\MultiplyFinalPrice"/>
+    </type>
+    <type name="Magento\Catalog\Model\Product">
+        <plugin name="tinx_sales_units_preselect" type="Tinx\SalesUnits\Plugin\Catalog\PreselectUnit"/>
+    </type>
+
+    <!-- Quote to order -->
+    <type name="Magento\Quote\Model\Quote\Item\ToOrderItem">
+        <plugin name="tinx_sales_units_order_item" type="Tinx\SalesUnits\Plugin\Quote\CopyUnitToOrderItem"/>
+    </type>
+
+    <!-- REST order output -->
+    <type name="Magento\Sales\Api\OrderRepositoryInterface">
+        <plugin name="tinx_sales_units_api" type="Tinx\SalesUnits\Plugin\Sales\AddUnitsToOrderApi"/>
+    </type>
+
+    <!-- Cart stock validation, in base units -->
+    <type name="Magento\CatalogInventory\Model\Quote\Item\QuantityValidator\Initializer\StockItem">
+        <plugin name="tinx_sales_units_scope" type="Tinx\SalesUnits\Plugin\Quote\StockItemInitializerScope"/>
+    </type>
+    <type name="Magento\CatalogInventory\Model\Quote\Item\QuantityValidator\Initializer\Option">
+        <plugin name="tinx_sales_units_scope" type="Tinx\SalesUnits\Plugin\Quote\OptionInitializerScope"/>
+    </type>
+    <type name="Magento\CatalogInventory\Model\Quote\Item\QuantityValidator\QuoteItemQtyList">
+        <plugin name="tinx_sales_units_qty" type="Tinx\SalesUnits\Plugin\Quote\ConvertCheckedQty"/>
+    </type>
+
+    <!-- Order placement: check and reserve base units. Must wrap the MSI plugin, hence the negative sort order. -->
+    <type name="Magento\Sales\Api\OrderManagementInterface">
+        <plugin name="tinx_sales_units_placement" type="Tinx\SalesUnits\Plugin\Sales\OrderPlacementScope" sortOrder="-100"/>
+    </type>
+    <type name="Magento\InventorySales\Model\CheckItemsQuantity">
+        <plugin name="tinx_sales_units_check" type="Tinx\SalesUnits\Plugin\Stock\ConvertPlacementCheck"/>
+    </type>
+    <type name="Magento\InventorySalesApi\Api\PlaceReservationsForSalesEventInterface">
+        <plugin name="tinx_sales_units_reservation" type="Tinx\SalesUnits\Plugin\Stock\ConvertPlacementReservation"/>
+    </type>
+
+    <!-- Stock conversion scope: inside these calls the qty getters below return base units. -->
+    <type name="Magento\InventorySales\Model\GetItemsToCancelFromOrderItem">
+        <plugin name="tinx_sales_units_scope" type="Tinx\SalesUnits\Plugin\Stock\BaseQtyScope"/>
+    </type>
+    <type name="Magento\InventoryShipping\Model\GetItemsToDeductFromShipment">
+        <plugin name="tinx_sales_units_scope" type="Tinx\SalesUnits\Plugin\Stock\BaseQtyScope"/>
+    </type>
+    <type name="Magento\InventoryShipping\Model\GetSourceSelectionResultFromInvoice">
+        <plugin name="tinx_sales_units_scope" type="Tinx\SalesUnits\Plugin\Stock\BaseQtyScope"/>
+    </type>
+    <type name="Magento\SalesInventory\Model\Order\ReturnProcessor">
+        <plugin name="tinx_sales_units_scope" type="Tinx\SalesUnits\Plugin\Stock\BaseQtyScope" sortOrder="-100"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Item">
+        <plugin name="tinx_sales_units_qty" type="Tinx\SalesUnits\Plugin\Sales\OrderItemBaseQty"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Shipment\Item">
+        <plugin name="tinx_sales_units_qty" type="Tinx\SalesUnits\Plugin\Sales\DocumentItemBaseQty"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Invoice\Item">
+        <plugin name="tinx_sales_units_qty" type="Tinx\SalesUnits\Plugin\Sales\DocumentItemBaseQty"/>
+    </type>
+    <type name="Magento\Sales\Model\Order\Creditmemo\Item">
+        <plugin name="tinx_sales_units_qty" type="Tinx\SalesUnits\Plugin\Sales\DocumentItemBaseQty"/>
+    </type>
+
+    <!-- Refund without "return to stock" -->
+    <type name="Magento\Sales\Api\CreditmemoRepositoryInterface">
+        <plugin name="tinx_sales_units_creditmemo" type="Tinx\SalesUnits\Plugin\Sales\CreditmemoSaveScope" sortOrder="-100"/>
+    </type>
+    <type name="Magento\InventorySales\Model\ReturnProcessor\DeductSourceItemQuantityOnRefund">
+        <plugin name="tinx_sales_units_refund" type="Tinx\SalesUnits\Plugin\Stock\ConvertRefundItems"/>
+    </type>
+
+    <!-- bin/magento inventory:reservation:list-inconsistencies -->
+    <type name="Magento\InventoryReservationCli\Model\ResourceModel\GetOrderItemsDataForOrdersInNotFinalState">
+        <plugin name="tinx_sales_units_cli" type="Tinx\SalesUnits\Plugin\Stock\ConvertInconsistencyData"/>
+    </type>
+</config>

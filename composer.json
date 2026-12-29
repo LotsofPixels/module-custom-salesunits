@@ -1,0 +1,30 @@
+{
+    "name": "tinx/module-sales-units",
+    "description": "Sell products in sales units (piece, box, pallet) with a multiplier on price, weight and stock",
+    "type": "magento2-module",
+    "version": "1.2.0",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "magento/framework": "*",
+        "magento/module-catalog": "*",
+        "magento/module-catalog-inventory": "*",
+        "magento/module-config": "*",
+        "magento/module-configurable-product": "*",
+        "magento/module-eav": "*",
+        "magento/module-quote": "*",
+        "magento/module-sales": "*",
+        "magento/module-sales-inventory": "*",
+        "magento/module-store": "*",
+        "magento/module-ui": "*",
+        "magento/module-inventory-catalog-api": "*",
+        "magento/module-inventory-reservation-cli": "*",
+        "magento/module-inventory-sales": "*",
+        "magento/module-inventory-sales-api": "*",
+        "magento/module-inventory-shipping": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {"Tinx\\SalesUnits\\": ""}
+    }
+}
